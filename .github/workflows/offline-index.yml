@@ -1,0 +1,47 @@
+name: Offline index
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "spine-4.2/**"
+      - "ui/**"
+      - "audio/**"
+      - "backgrounds/**"
+      - "scripts/offline_index.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: offline-index
+  cancel-in-progress: true
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            spine-4.2
+            ui
+            audio
+            backgrounds
+
+      - name: Write offline-index.json
+        run: python3 scripts/offline_index.py
+
+      - name: Commit offline-index.json
+        run: |
+          if [ -z "$(git status --porcelain -- offline-index.json)" ]; then
+            echo "offline-index.json is up to date"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add offline-index.json
+          git commit -m "chore: update offline-index.json"
+          git push
